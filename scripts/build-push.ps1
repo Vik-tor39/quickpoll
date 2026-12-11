@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Construye y publica una versión de QuickPoll en Docker Hub.
 
