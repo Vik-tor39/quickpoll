@@ -30,6 +30,11 @@ spec:
         - name: quickpoll
           # C5: cada versión es una imagen distinta. Para desplegar otra versión
           # se cambia SOLO esta línea (kubectl argo rollouts set image ...).
+          #
+          # El manifiesto se queda en v1 a propósito: es el punto de partida de
+          # la demostración. "set image" cambia la imagen en el clúster sin
+          # tocar este archivo; por eso, si el Rollout ya corre otra versión,
+          # NO hay que volver a aplicar este YAML (iniciaría un canary hacia v1).
           image: byc12/quickpoll:v1
           ports:
             - name: http
