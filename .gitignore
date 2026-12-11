@@ -24,3 +24,6 @@ Thumbs.db
 .claude/settings.local.json
 # Instrucciones para Claude Code (no se publican en el repositorio)
 /CLAUDE.md
+
+# Seguimiento personal de fases y capturas (solo local)
+/docs/
