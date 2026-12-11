@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QuickPoll __APP_VERSION__</title>
-  <link rel="stylesheet" href="/static/styles.css">
+  <!-- El CSS se incrusta desde el servidor (ver main.py) para que la página y
+       sus estilos vengan SIEMPRE del mismo pod durante un canary. -->
+  <style>__STYLES__</style>
 </head>
 <body class="__THEME__">
   <header class="topbar">
@@ -16,11 +18,12 @@
   <main class="card">
     <h2 id="question">Cargando encuesta…</h2>
     <ul id="options" class="options"></ul>
+    <p id="total" class="total"></p>
     <p id="message" class="message" role="status"></p>
   </main>
 
   <footer class="footer">Despliegue progresivo con Argo Rollouts</footer>
 
-  <script src="/static/app.js"></script>
+  <script>__SCRIPT__</script>
 </body>
 </html>

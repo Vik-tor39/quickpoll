@@ -86,15 +86,30 @@ def read_poll(r: redis.Redis) -> dict:
 
 # --- Interfaz web --------------------------------------------------------------
 
+def read_static(name: str) -> str:
+    return (STATIC_DIR / name).read_text(encoding="utf-8")
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     # Se inyecta la versión en el HTML para que el badge y el tema la muestren
     # sin depender de que /api/poll funcione (en v3-bug falla).
-    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    #
+    # CSS y JS van incrustados en la misma respuesta: durante un canary no hay
+    # sesiones fijas y cada petición puede ir a un pod distinto; si se cargaran
+    # por separado, una página v2 podría recibir el CSS de un pod v1.
     theme = "theme-bug" if SIMULATE_BUG else ""
-    return html.replace("__APP_VERSION__", APP_VERSION).replace("__THEME__", theme)
+    return (
+        read_static("index.html")
+        .replace("__STYLES__", read_static("styles.css"))
+        .replace("__SCRIPT__", read_static("app.js"))
+        .replace("__APP_VERSION__", APP_VERSION)
+        .replace("__THEME__", theme)
+    )
 
 
+# Se mantiene /static para las páginas de v1 que aún piden /static/*.css y .js
+# mientras conviven ambas versiones.
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 

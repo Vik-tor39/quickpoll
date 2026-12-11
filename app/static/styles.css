@@ -1,10 +1,11 @@
-/* QuickPoll v1: tema azul. Los colores están en variables para que cada
-   versión cambie su identidad visual sin tocar el resto de reglas. */
+/* QuickPoll v2: tema verde + gráfico de barras horizontales hecho solo con CSS.
+   Los colores están en variables para que cada versión cambie su identidad
+   visual sin tocar el resto de reglas. */
 :root {
-  --primary: #1d4ed8;
-  --primary-dark: #1e3a8a;
-  --primary-light: #dbeafe;
-  --bg: #eff6ff;
+  --primary: #15803d;
+  --primary-dark: #14532d;
+  --primary-light: #dcfce7;
+  --bg: #f0fdf4;
   --text: #0f172a;
   --muted: #64748b;
   --error: #b91c1c;
@@ -48,7 +49,7 @@ body {
 }
 
 .card {
-  max-width: 640px;
+  max-width: 680px;
   margin: 2rem auto;
   padding: 1.5rem 2rem;
   background: #fff;
@@ -60,20 +61,19 @@ body {
 
 .options { list-style: none; padding: 0; margin: 0; }
 
+/* Cada opción: nombre + botón en una fila, barra de resultados debajo. */
 .option {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 1rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0;
+  padding: 0.8rem 0;
   border-bottom: 1px solid var(--primary-light);
 }
 
 .option:last-child { border-bottom: none; }
 
-.option-name { flex: 1; font-weight: 600; }
-
-.option-votes { color: var(--muted); min-width: 5.5rem; text-align: right; }
+.option-name { font-weight: 600; }
 
 .option button {
   padding: 0.45rem 1.1rem;
@@ -89,8 +89,37 @@ body {
 
 .option button:disabled { opacity: 0.6; cursor: wait; }
 
-.message { min-height: 1.5rem; margin-bottom: 0; color: var(--primary-dark); }
+/* Gráfico de barras: el ancho de .bar-fill es el porcentaje de votos. */
+.bar {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 1.6rem;
+  border-radius: 6px;
+  background: var(--primary-light);
+  overflow: hidden;
+}
 
-.message.error { color: var(--error); font-weight: 600; }
+.bar-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.5s ease;
+}
+
+.bar-label {
+  position: absolute;
+  inset: 0 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+
+.total { margin: 1rem 0 0; font-weight: 600; color: var(--muted); }
+
+.message { min-height: 1.5rem; margin-bottom: 0; color: var(--primary-dark); font-weight: 600; }
+
+.message.error { color: var(--error); }
 
 .footer { text-align: center; color: var(--muted); font-size: 0.85rem; }

@@ -51,6 +51,28 @@ def test_index_muestra_version(client):
     assert "__APP_VERSION__" not in response.text
 
 
+def test_index_v2_autocontenido(client):
+    # v2: CSS y JS incrustados, para que la página venga entera del mismo pod.
+    html = client.get("/").text
+    for marcador in ["__STYLES__", "__SCRIPT__", "__THEME__"]:
+        assert marcador not in html
+    assert ".bar-fill" in html            # gráfico de barras en CSS
+    assert "¡Gracias por votar!" in html  # mensaje tras votar
+    assert 'id="total"' in html           # total de votos
+
+
+def test_index_tema_rojo_con_bug(client, monkeypatch):
+    monkeypatch.setattr(main, "SIMULATE_BUG", True)
+    assert '<body class="theme-bug">' in client.get("/").text
+
+
+def test_static_sigue_disponible_para_paginas_v1(client):
+    # Las páginas v1 piden /static/* por separado; deben seguir funcionando
+    # mientras conviven v1 y v2 en el canary.
+    assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
+
+
 def test_healthz(client):
     assert client.get("/healthz").status_code == 200
 
