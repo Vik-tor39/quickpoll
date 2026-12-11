@@ -22,4 +22,5 @@ Thumbs.db
 
 # Configuración local de Claude Code
 .claude/settings.local.json
-./CLAUDE.md
+# Instrucciones para Claude Code (no se publican en el repositorio)
+/CLAUDE.md
