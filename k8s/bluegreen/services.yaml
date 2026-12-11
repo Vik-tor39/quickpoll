@@ -1,0 +1,45 @@
+# Dos Services para la estrategia Blue-Green.
+#
+# Ambos seleccionan los pods del Rollout blue-green (app=quickpoll,
+# strategy=bluegreen). Argo Rollouts añade a cada selector el hash de una
+# revisión concreta (rollouts-pod-template-hash):
+#   - active  → la versión que ven los usuarios.
+#   - preview → la versión nueva, para validarla ANTES de promover.
+# Promover = Argo cambia el selector de "active" al hash nuevo: el corte de
+# tráfico es instantáneo y total (no hay porcentajes como en canary).
+#
+# El label "strategy" evita que estos Services seleccionen los pods del canary.
+
+# 1) Active: tráfico de usuarios.
+apiVersion: v1
+kind: Service
+metadata:
+  name: quickpoll-bg-active
+  namespace: quickpoll
+spec:
+  type: NodePort
+  selector:
+    app: quickpoll
+    strategy: bluegreen
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30081
+---
+# 2) Preview: la versión candidata, accesible por separado para validarla.
+apiVersion: v1
+kind: Service
+metadata:
+  name: quickpoll-bg-preview
+  namespace: quickpoll
+spec:
+  type: NodePort
+  selector:
+    app: quickpoll
+    strategy: bluegreen
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30082

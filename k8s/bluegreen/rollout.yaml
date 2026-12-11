@@ -1,0 +1,76 @@
+# QuickPoll desplegado con estrategia BLUE-GREEN de Argo Rollouts.
+#
+# C1: "kind: Rollout" en lugar de "kind: Deployment". El template es el mismo
+#     que en el canary; solo cambian el nombre, el label "strategy" y el bloque
+#     "strategy".
+#
+# Diferencia con canary: aquí no hay pasos ni porcentajes. La versión nueva
+# (green) se levanta COMPLETA junto a la actual (blue), se valida por el Service
+# preview y, al promover, TODO el tráfico cambia de golpe.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: quickpoll-bluegreen
+  namespace: quickpoll
+  labels:
+    app: quickpoll
+    strategy: bluegreen
+spec:
+  replicas: 3
+  # Revisiones antiguas conservadas para poder hacer "undo" (C7).
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: quickpoll
+      strategy: bluegreen
+  template:
+    metadata:
+      labels:
+        app: quickpoll
+        strategy: bluegreen
+    spec:
+      containers:
+        - name: quickpoll
+          # C5: para desplegar otra versión se cambia solo la imagen
+          # (kubectl argo rollouts set image ...).
+          image: byc12/quickpoll:v1
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: quickpoll-config
+          # Igual que en canary: las probes no revisan /api/*, por eso el bug
+          # de v3 solo se detecta validando por el Service preview.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 192Mi
+  strategy:
+    blueGreen:
+      # Argo fija el selector de cada Service al hash de la revisión correspondiente.
+      activeService: quickpoll-bg-active
+      previewService: quickpoll-bg-preview
+      # C6: la versión nueva NO pasa a active sola; espera un "promote" manual
+      # después de validarla por preview. (Con true, se promovería en cuanto
+      # sus pods estuvieran listos.)
+      autoPromotionEnabled: false
+      # Tras promover, la versión anterior sigue viva 120 s antes de escalar a 0.
+      # Es una red de seguridad: si algo falla justo después del cambio, el
+      # rollback es inmediato porque los pods viejos todavía existen.
+      scaleDownDelaySeconds: 120
