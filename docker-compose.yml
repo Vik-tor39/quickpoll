@@ -1,9 +1,8 @@
 # Prueba local de QuickPoll (app + Redis) antes de llevarla a Kubernetes.
-# Uso:  docker compose up      →  http://localhost:8000
+# Uso:  docker compose up --build      →  http://localhost:8000
 #
-# Fase 1: aún no existe el Dockerfile, así que la app corre sobre la imagen
-# oficial python:3.12-slim con el código montado como volumen.
-# (En la Fase 2 se cambiará por "build:" para usar la imagen propia.)
+# La app se construye con el mismo Dockerfile que se publica en Docker Hub.
+# La versión mostrada se puede cambiar:  $env:APP_VERSION = "v2"; docker compose up --build
 services:
   redis:
     image: redis:7-alpine
@@ -11,16 +10,14 @@ services:
       - "6379:6379"
 
   app:
-    image: python:3.12-slim
-    working_dir: /app
-    volumes:
-      - ./app:/app
-    command: >
-      sh -c "pip install --no-cache-dir --disable-pip-version-check -q -r requirements.txt
-      && uvicorn main:app --host 0.0.0.0 --port 8000"
+    build:
+      context: ./app
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+        SIMULATE_BUG: ${SIMULATE_BUG:-false}
+    image: quickpoll:local
     environment:
-      APP_VERSION: v1
-      SIMULATE_BUG: "false"
+      # Igual que el ConfigMap de Kubernetes (Fase 3).
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       POLL_QUESTION: "¿Qué herramienta de CD prefieres?"

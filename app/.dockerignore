@@ -1,0 +1,9 @@
+# Solo el código de la app entra a la imagen; tests y cachés no.
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+pytest.ini
+requirements-dev.txt
+Dockerfile
+.dockerignore
