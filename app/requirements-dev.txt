@@ -1,0 +1,5 @@
+# Dependencias solo para tests (no se instalan en la imagen Docker).
+-r requirements.txt
+pytest==9.2.0
+fakeredis==2.41.0
+httpx==0.29.0
