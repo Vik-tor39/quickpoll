@@ -1,0 +1,59 @@
+# Tres Services para la estrategia Canary.
+#
+# Los tres seleccionan los mismos pods (app=quickpoll, strategy=canary). La
+# diferencia es que Argo Rollouts MODIFICA el selector de "stable" y "preview"
+# añadiendo el hash de la revisión (rollouts-pod-template-hash), mientras que
+# el Service de usuarios no se toca y reparte entre TODOS los pods.
+#
+# Sin service mesh, el % de tráfico canary sale del número de pods: con 5
+# réplicas, setWeight: 20 = 1 pod nuevo + 4 pods estables.
+
+# 1) Servicio de usuarios: lo que ve el público. Mezcla versiones según el peso.
+#    NodePort 30090 (no 30080: ese puerto ya lo usa otro proyecto en este clúster).
+apiVersion: v1
+kind: Service
+metadata:
+  name: quickpoll-canary
+  namespace: quickpoll
+spec:
+  type: NodePort
+  selector:
+    app: quickpoll
+    strategy: canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30090
+---
+# 2) Solo la versión estable (Argo fija el selector al hash de la revisión estable).
+apiVersion: v1
+kind: Service
+metadata:
+  name: quickpoll-canary-stable
+  namespace: quickpoll
+spec:
+  type: ClusterIP
+  selector:
+    app: quickpoll
+    strategy: canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# 3) Solo la versión canary (nueva). Sirve para validarla aislada antes de promover.
+apiVersion: v1
+kind: Service
+metadata:
+  name: quickpoll-canary-preview
+  namespace: quickpoll
+spec:
+  type: ClusterIP
+  selector:
+    app: quickpoll
+    strategy: canary
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

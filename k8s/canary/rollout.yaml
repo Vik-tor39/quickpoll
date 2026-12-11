@@ -1,0 +1,84 @@
+# QuickPoll desplegado con estrategia CANARY de Argo Rollouts.
+#
+# C1: se usa "kind: Rollout" (CRD de Argo) en lugar de "kind: Deployment".
+#     El bloque "template" es idéntico al de un Deployment; lo que cambia es
+#     "strategy", que describe CÓMO pasar de una versión a otra.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: quickpoll-canary
+  namespace: quickpoll
+  labels:
+    app: quickpoll
+    strategy: canary
+spec:
+  # 5 réplicas: cada 20 % de peso equivale exactamente a 1 pod.
+  replicas: 5
+  # Revisiones (ReplicaSets) antiguas que se conservan para poder hacer "undo" (C7).
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: quickpoll
+      strategy: canary
+  template:
+    metadata:
+      labels:
+        app: quickpoll
+        strategy: canary
+    spec:
+      containers:
+        - name: quickpoll
+          # C5: cada versión es una imagen distinta. Para desplegar otra versión
+          # se cambia SOLO esta línea (kubectl argo rollouts set image ...).
+          image: byc12/quickpoll:v1
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: quickpoll-config
+          # Readiness: el pod recibe tráfico solo si llega a Redis.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          # Liveness: reinicia el contenedor solo si el proceso se cuelga.
+          # NOTA: ninguna de las dos probes revisa /api/*, por eso un error de
+          # negocio (v3-bug) pasa desapercibido y hace falta validar a mano.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 192Mi
+  strategy:
+    canary:
+      # Argo ajusta el selector de estos Services para que "stable" apunte solo a
+      # los pods de la versión actual y "preview" solo a los de la versión nueva.
+      stableService: quickpoll-canary-stable
+      canaryService: quickpoll-canary-preview
+      # C2: incrementos de 20 %.  C3: una pausa después de cada incremento.
+      steps:
+        - setWeight: 20
+        # C6: pausa SIN duración → se queda detenido hasta un "promote" manual.
+        # Primer contacto con usuarios reales: decisión humana obligatoria.
+        - pause: {}
+        - setWeight: 40
+        # C4: pausa CON duración → 3 minutos para validar manualmente; si no se
+        # hace "abort", avanza solo al siguiente paso.
+        - pause: {duration: 3m}
+        - setWeight: 60
+        - pause: {duration: 3m}
+        - setWeight: 80
+        # C6: última puerta manual antes de enviar el 100 % del tráfico.
+        - pause: {}
+      # Tras el último paso, Argo pasa al 100 % y la versión nueva se vuelve estable.

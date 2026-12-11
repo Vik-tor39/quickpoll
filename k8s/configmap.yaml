@@ -1,0 +1,13 @@
+# Configuración compartida por todas las versiones de la app.
+# Lo que NO está aquí (APP_VERSION, SIMULATE_BUG) va "horneado" en cada imagen,
+# para que v1, v2 y v3-bug sean imágenes realmente distintas (condición C5).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: quickpoll-config
+  namespace: quickpoll
+data:
+  REDIS_HOST: redis          # nombre del Service de Redis (DNS interno del namespace)
+  REDIS_PORT: "6379"
+  POLL_QUESTION: "¿Qué herramienta de CD prefieres?"
+  POLL_OPTIONS: "Argo CD,Flux,Jenkins,GitHub Actions"

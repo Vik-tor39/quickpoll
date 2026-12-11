@@ -1,0 +1,58 @@
+# Redis compartido por Canary y Blue-Green. Guarda los votos FUERA de los pods de
+# la app: así, al cambiar de versión o hacer rollback, los votos no se pierden.
+# Redis no es lo que se despliega progresivamente, por eso aquí sí basta un
+# Deployment normal (la condición C1 aplica solo a la app).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: quickpoll
+  labels:
+    app: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+# ClusterIP: Redis solo es accesible desde dentro del clúster (como "redis:6379").
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: quickpoll
+spec:
+  type: ClusterIP
+  selector:
+    app: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

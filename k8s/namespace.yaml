@@ -1,0 +1,6 @@
+# Namespace propio: agrupa todo lo de la tarea (app, Redis, Rollouts, Services)
+# y lo separa de argo-rollouts (controlador) y de otros proyectos del clúster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quickpoll
