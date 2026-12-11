@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Entorno y secretos
+.env
+*.env
+
+# Editores / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Binarios descargados (p. ej. el plugin de Argo Rollouts)
+*.exe
+
+# Configuración local de Claude Code
+.claude/settings.local.json
+./CLAUDE.md
